@@ -1,0 +1,138 @@
+Perfeito — sim, antes de tudo vale muito a pena **inventar uma historinha**: ela dá contexto às batalhas, itens e escolhas, e é justamente a parte criativa que vale 1,5 pts na sua avaliação. Vou te dar algumas ideias curtas (semente), e em seguida uma história **completa e pronta para implementar** — com locais, inimigos, itens (com quantidades), ganchos de narrativa, eventos de combate (rolagem de dados) e como tudo se mapeia pras classes do trabalho.
+
+Nota: seu enunciado está aqui e vou me basear nele. 
+
+# 5 sementes rápidas (escolha a que gostar mais)
+
+1. **A Chama de Caelum** — uma faísca mística some do templo local; cada herói deve atravessar 3 regiões (aldeia, ruínas, caverna flutuante).
+2. **O Corvo das Marés** — uma névoa marítima trouxe monstros; jogador é contratado pra recuperar um amuleto submerso.
+3. **Feira das Relíquias** — num mercado noturno, um objeto amaldiçoado troca a sorte das pessoas; o jogador precisa devolver ao lugar certo.
+4. **Colheita de Sombras** — vilarejo preso por plantações que crescem à noite; o herói enfrenta plantas/espíritos e decide entre salvar colheita ou caçar raiz-mãe.
+5. **A Torre do Guarda-Sol** — torre que muda de posição; cada andar é um desafio e escolhas mudam o layout dos andares seguintes.
+
+Se quiser, escolhemos uma e eu adapto o roteiro, diálogo e até escrevo trechos de texto que aparecem no jogo.
+
+---
+
+# História detalhada sugerida (pronta para implementar)
+
+**Título:** *A Chama de Caelum*
+
+**Sinopse curta:** Há séculos a cidade de Lirami protege a Chama de Caelum — um artefato que mantém a floresta luminosa e afasta as Sombras. A chama foi roubada; sem ela, a floresta adoece e criaturas corrompidas surgem. O personagem (Guerreiro, Mago ou Arqueiro) deve recuperar a Chama enfrentando inimigos, armadilhas e decisões morais.
+
+## Estrutura de jogo / atos
+
+* **Ato 1 — Aldeia de Lirami (tutorial + escolhas)**
+
+  * Encontrar o ancião, escolher missão (seguir trilha das pegadas ou interrogar testemunha).
+  * Inclusão de 1 combate fácil (Goblin da Broca) e item tutorial (Poção de Cura x2).
+* **Ato 2 — Ruínas Antigas (exploração)**
+
+  * Três salas/rotas: Salão das Runas, Galeria Submersa, Corredor de Bruma.
+  * Encontros com: Espectro Guardião, Armadilha de Fogo (perda de HP), Baú com itens (flechas, pergaminhos).
+  * Decisão que altera o Ato 3 (salvar artesão → ganho de item único; ignorar → encontro com patrulha inimiga).
+* **Ato 3 — Caverna de Caelum (boss + loot)**
+
+  * Enfrenta o **Corruptor Alado** (Inimigo final). Ao derrotar, inventário do boss é clonado parcialmente pro jogador (ex.: 1 Pergaminho de Luz, 3 Gemas).
+  * Final com escolha: usar Chama para devolver equilíbrio (final “heroico”) ou vendê-la a um colecionador (final “moralmente dúbio”).
+
+## Locais e decisões exemplares
+
+* Porta trancada: usa-se chave encontrada ou força bruta (Guerreiro tem vantagem na rolagem do dado para forçar).
+* Encontro moral: aldeão quer queimar um artefato que mantém sua família viva — o jogador decide (gera consequências e XP/itens).
+
+---
+
+# Itens (com quantidades) — exemplos prontos
+
+Cada item tem `nome`, `descricao`, `efeito`, `quantidade`.
+
+1. **Poção de Cura** — "Restaura 30 HP" — quantidade inicial: 2
+2. **Elixir de Mana** — "Restaura 20 MP (só Mago)" — qtd: 1
+3. **Flecha Mágica** — "Ataque +5 por tiro" — qtd: 10 (Arqueiro começa com 5)
+4. **Pergaminho de Luz** — "Dano mágico que ignora defesa baixa" — qtd: 1
+5. **Gema de Caelum** — "Usada como moeda/para ativar selos" — qtd: 3
+
+**Comportamento de inventário:** se o jogador pegar outra Poção de Cura, `equals/hashCode` detectam que é o mesmo item e apenas incrementam `quantidade`. `compareTo` ordena por `nome` (ou poder) para listar.
+
+---
+
+# Inimigos (exemplos)
+
+* **Goblin da Broca** — HP baixo, ataque médio, loot: 1-2 Flechas Mágicas (chance 40%).
+* **Espectro Guardião** — defesa alta contra ataques físicos, vulnerável à magia, loot: Pergaminho de Luz (chance 25%).
+* **Corruptor Alado** (boss) — HP alto, ataque em área, drop: Chama de Caelum (única), Gema de Caelum x2, script de inventário para clone parcial.
+
+Ao derrotar inimigo, usa-se `inventario.clone()` do inimigo para copiar parte dos itens — implementa `clone()` que gera cópia profunda dos `Item` com suas quantidades.
+
+---
+
+# Sistema de combate (rolagem de dados) — exemplo passo-a-passo
+
+* Antes do combate: mostrar HP/Defesa/Ataque.
+* Cada turno:
+
+  1. Jogador rola um d6 (1–6). Soma `ataque + roll`.
+  2. Inimigo rola d6. Soma `ataque_inimigo + roll`.
+  3. Se `ataque_total_jogador - defesa_inimigo > 0`, inflige dano = esse resultado (ou uma fórmula, ex.: `max(1, ataque_total - defesa)`).
+  4. Repetir alternando turno até `pontosVida <= 0`.
+
+**Exemplo numérico:**
+Jogador (Guerreiro): ataque base 8. Rola 4 → ataqueTotal = 12. Inimigo defesa = 6 → dano = 12 - 6 = 6 HP. Subtrair do HP do inimigo.
+
+**Fuga:** o jogador rola d6 + nivel; se > (3 + defesa inimigo) consegue escapar. Falha → inimigo recebe ataque grátis.
+
+---
+
+# Mapeamento direto para as classes do enunciado
+
+* `Personagem` (abstrata): `nome`, `pontosVida`, `ataque`, `defesa`, `nivel`, `Inventario inventario`.
+
+  * Métodos: `batalhar(Inimigo)`, `usarItem(Item)`, `receberDano(int)`, `isVivo()`.
+* Subclasses: `Guerreiro`, `Mago`, `Arqueiro` — cada uma com um método especial (ex.: `Guerreiro.chamarGolpe()`, `Mago.lancarFeitico()`, `Arqueiro.tiroCerteiro()`), construtor padrão e construtor cópia.
+* `Inimigo` estende `Personagem` (pode ter atributo `tipo` ou `dropRate`).
+* `Item`: campos `nome`, `descricao`, `efeito`, `quantidade`. Implementar `equals/hashCode` (por nome) e `compareTo` (por nome).
+* `Inventario`: `List<Item>` ou `Map<Item,Integer>` internamente; métodos `adicionar(Item)`, `remover(Item)`, `listarOrdenado()`, `clone()` que retorna cópia profunda.
+* `Jogo`: loop principal, leitura de escolhas, navegação entre locais, menu para `explorar`, `usarItem`, `fugir`, `checarInventario`.
+
+---
+
+# Exemplo de início de cena (texto para mostrar ao jogador)
+
+> Você chega à pequena Lirami ao entardecer. As tochas tremulam com luz fraca — a Chama do templo não arde mais. O ancião te olha com olhos cansados:
+> “Sem a Chama, as sombras crescem. Tome cuidado: nem tudo que brilha é bondade.”
+> Opções:
+>
+> 1. Perguntar sobre o ladrão.
+> 2. Seguir as pegadas para leste.
+> 3. Visitar a feira para comprar poções.
+
+Você pode colar esse texto direto no `System.out.println()` do Java.
+
+---
+
+# Exemplo de encontro (script de jogo)
+
+* Player escolhe explorar → roll encontro (1–6): 1–3 nada, 4 goblin, 5 armadilha, 6 baú.
+* **Se armadilha**: descreve (”o chão cede — você perde 10 HP”) e aplica dano. Permite teste de defesa (rolar dado para minimizar dano).
+
+---
+
+# Checklist para garantir pontos da avaliação
+
+* [x] **Orientação a objetos**: classes abstratas, herança, polimorfismo (métodos especiais por classe).
+* [x] **Construtores padrão e cópia**: implemente `public Guerreiro(Guerreiro outro)` que copia atributos (save point).
+* [x] **Inventário com quantidades**: `equals/hashCode` e soma qtd. Implementar `compareTo`.
+* [x] **clone() do inventário** para loot.
+* [x] **Sistema de combate** com rolagem de dados e verificação de defesa/ataque.
+* [x] **História & navegação** com decisões que afetam rota/final.
+* [x] **Qualidade de código**: nomes claros, métodos curtos, comentários, tratamento de exceções (ex.: usar item quando qtd==0).
+
+---
+
+Se quiser eu já faço o **esqueleto de classes** (assinaturas e atributos) e/ou **um exemplo de implementação Java** para `Item`, `Inventario` e `batalhar()` — ou ainda crio todas as classes prontas (código). Me diz qual você prefere que eu entregue agora:
+A) só roteiro + itens/encontros (já entregue acima)
+B) esqueleto das classes + pseudocódigo do `batalhar()`
+C) código Java completo mínimo funcional (com menu texto) — eu escrevo o programa pronto.
+
+Escolhe uma opção (B ou C) ou diga “siga com a história X” e eu prossigo já codificando conforme sua preferência.
